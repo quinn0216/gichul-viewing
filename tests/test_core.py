@@ -32,17 +32,35 @@ def test_access_matching():
     assert r["score"] == 0.5 and "겹침" in r["unreachable"][0]["reason"]
 
 
+def test_survey():
+    from core import survey
+    people = survey.load()
+    s = survey.summary(people)
+    assert s["n"] == 56 and abs(s["mean_subjects"] - 300 / 56) < 1e-9
+    assert sum(s["want_count"].values()) == 300
+    assert 0.2 < s["avail_점심"] < s["avail_자습1"] < s["avail_자습2"] < 0.8
+
+
 def test_simulator():
     base = dict(DEFAULT_SCENARIO)
-    a, b = run_scenario(base), run_scenario(base)
+    a, b = run_scenario(base, reps=5), run_scenario(base, reps=5)
     assert a == b  # 같은 설정 → 같은 결과
-    p = preset_scenarios(base)
-    r = [run_scenario(s) for s in p]
-    assert r[1]["met_ratio"] > r[0]["met_ratio"] and r[2]["met_ratio"] > r[0]["met_ratio"]
-    bal = run_scenario({**base, "policy": "균형"})
-    assert bal["never_ratio"] < r[0]["never_ratio"]
-    for k, v in a.items():
-        assert v >= 0
+    r = [run_scenario(sc, reps=5) for sc in preset_scenarios(base)]
+    assert r[3]["met_ratio"] > r[2]["met_ratio"] > r[0]["met_ratio"]  # 시간을 늘릴수록 증가
+    assert r[3]["met_ratio"] > r[1]["met_ratio"]  # 시간 확대 > 공간 확대
+    # 분 단위: 점심 20분이어도 여러 번 가면 과목을 끝낼 수 있다
+    assert r[0]["mean_subjects_done"] > 0
+    assert r[4]["met_ratio"] > r[3]["met_ratio"]  # 시간을 연 뒤에는 좌석이 다음 병목
+    from core.analysis import respondent_access, access_scenarios, time_access
+    acc = [respondent_access(sc) for sc in access_scenarios(base)]
+    assert len(acc[0]) == 43 and sum(a >= 1 for a in acc[0]) < sum(a >= 1 for a in acc[2])
+    assert time_access(2, 30, {"점심": 5, "자습1": 0, "자습2": 0}, ["점심"], {"점심": 20}, 15) == 1.0
+    assert abs(time_access(5, 40, {"점심": 1, "자습1": 0, "자습2": 0}, ["점심"], {"점심": 20}, 15) - 60 / 200) < 1e-9
+    bal = run_scenario({**base, "policy": "균형"}, reps=5)
+    assert bal["gini"] < r[0]["gini"]
+    from core.analysis import scenario_fractions
+    fr = scenario_fractions(base, reps=2)
+    assert len(fr) == 2 * base["n_students"] and all(0 <= f <= 1 for f in fr)
 
 
 def test_heatmap():
