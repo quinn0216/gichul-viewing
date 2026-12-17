@@ -57,3 +57,20 @@ def test_reserve_flow_and_dependents():
 def test_no_nickname_stops_cleanly():
     at = page("reserve", nick="")
     assert not at.exception and at.info
+
+
+def test_admin_locked_and_unlocked():
+    for i in range(2):
+        at = page("reserve", nick=f"관리{i}")
+        at.button[0].click().run()
+        store._cached_state.clear()
+    at = page("checkin", nick="관리0")
+    labels = [b.label for b in at.button]
+    assert "입실" not in labels and "전체 초기화" not in labels  # 비밀번호 없으면 잠김
+    at = AppTest.from_file(os.path.join(ROOT, "views", "checkin.py"), default_timeout=60)
+    at.secrets["ADMIN_PIN"] = "1234"
+    at.session_state["nick"] = "관리0"
+    at.session_state["admin_pin"] = "1234"
+    at.run()
+    assert not at.exception
+    assert "입실" in [b.label for b in at.button]

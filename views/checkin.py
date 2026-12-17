@@ -15,6 +15,15 @@ names = subject_names(cfg)
 res = sorted(state["reservations"], key=lambda r: (r["date"], r["period"], r["nickname"]))
 
 
+def admin_ok():
+    """진행자 기능은 Streamlit Secrets의 ADMIN_PIN을 아는 사람만 쓴다. 설정이 없으면 잠가 둔다."""
+    try:
+        pin = str(st.secrets["ADMIN_PIN"])
+    except Exception:
+        return False
+    return st.session_state.get("admin_pin", "") == pin
+
+
 def show(msg):
     if msg.get("ok"):
         st.rerun()
@@ -39,8 +48,11 @@ with tab_me:
                     show(act("checkout", id=r["id"]))
 
 with tab_all:
+    st.text_input("진행자 비밀번호", type="password", key="admin_pin")
     dates = sorted({r["date"] for r in res})
-    if not dates:
+    if not admin_ok():
+        st.caption("진행자(사서 선생님)만 쓰는 화면이에요.")
+    elif not dates:
         st.caption("예약이 아직 없어요.")
     else:
         d = st.selectbox("날짜", dates, format_func=date_label)
@@ -64,7 +76,8 @@ with tab_all:
                     if b.button("퇴실", key=f"x{r['id']}"):
                         show(act("checkout", id=r["id"]))
 
-with st.expander("테스트 데이터 지우기"):
-    word = st.text_input("확인을 위해 '초기화'를 입력", key="reset_word")
-    if st.button("전체 초기화") :
-        show(act("reset", confirm=word))
+    if admin_ok():
+        with st.expander("테스트 데이터 지우기"):
+            word = st.text_input("확인을 위해 '초기화'를 입력", key="reset_word")
+            if st.button("전체 초기화"):
+                show(act("reset", confirm=word))
