@@ -1,4 +1,6 @@
 # 담당: 수인 — 예약
+# 흐름: 날짜·시간대 고르기 → 남은 자리 확인 → 그날 열린 과목 고르기 → 예약
+#       마감이면 같은 날 다른 시간대나 다른 날을 바로 알려 준다.
 
 import streamlit as st
 
@@ -7,6 +9,12 @@ from core.ui import build_slots, date_label, load, need_nickname, setup, subject
 
 setup("예약")
 nick = need_nickname()
+
+# 예약 직후 다시 그린 화면에서 결과를 보여 준다 (남은 자리 숫자가 바로 바뀌게)
+flash = st.session_state.pop("r_flash", None)
+if flash:
+    getattr(st, flash[0])(flash[1])
+
 state = load()
 cfg = state["config"]
 slots = {s["id"]: s for s in build_slots(cfg, state["reservations"])}
@@ -24,16 +32,44 @@ with st.container(border=True):
     c1.metric("남은 자리", f"{slot['remaining']}/{slot['capacity']}")
     c2.metric("시간", f"{cfg['periods'][period]['minutes']}분")
 
+
+def other_slots():
+    """마감일 때 보여 줄 다른 시간: 같은 날 먼저, 그다음 다른 날. 남은 자리가 많은 순."""
+    same = [s for s in slots.values() if s["date"] == date and s["remaining"] > 0]
+    rest = [s for s in slots.values() if s["date"] != date and s["remaining"] > 0]
+    pick = sorted(same, key=lambda s: -s["remaining"]) + sorted(rest, key=lambda s: (s["date"], -s["remaining"]))
+    return pick[:3]
+
+
+def show_others():
+    others = other_slots()
+    if others:
+        st.markdown("**지금 예약할 수 있는 시간**\n" + "\n".join(
+            f"- {date_label(s['date'])} {s['period']} · {s['remaining']}석 남음" for s in others))
+    else:
+        st.caption("열람 기간 안에 남은 자리가 없어요.")
+
+
+if slot["remaining"] <= 0:
+    st.warning("이 시간은 자리가 다 찼어요. 다른 시간을 골라 주세요.")
+    show_others()
+    st.stop()
+
 open_subjects = [s for s in cfg["subjects"] if s["openFrom"] <= date <= s["openUntil"]]
 if not open_subjects:
-    st.warning("이 날짜에는 열람할 수 있는 과목이 없어요.")
+    st.warning("이 날짜에는 열람할 수 있는 과목이 없어요. 다른 날짜를 골라 주세요.")
     st.stop()
 
 subject_id = st.selectbox("과목", [s["id"] for s in open_subjects], format_func=lambda i: names[i])
+st.caption("한 시간대에는 한 과목만 예약할 수 있어요. 예약한 시간에 입실 확인을 해야 자리가 확정돼요.")
 
 if st.button("예약하기", type="primary", use_container_width=True):
     result = act("reserve", nickname=nick, date=date, period=period, subject=subject_id)
     if result.get("ok"):
-        st.success(f"{date_label(date)} {period} {names[subject_id]} 예약 완료")
+        st.session_state["r_flash"] = ("success", f"{date_label(date)} {period} {names[subject_id]} 예약 완료")
+        st.rerun()
+    elif result.get("full"):
+        st.error("방금 자리가 다 찼어요. 다른 시간을 골라 주세요.")
+        show_others()
     else:
-        st.error(result.get("error", "예약하지 못했어요."))
+        st.error(result.get("error", "예약하지 못했어요. 잠시 후 다시 시도해 주세요."))
