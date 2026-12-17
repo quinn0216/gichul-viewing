@@ -50,6 +50,12 @@ def test_simulator():
     assert r[3]["met_ratio"] > r[1]["met_ratio"]  # 시간 확대 > 공간 확대
     # 분 단위: 점심 20분이어도 여러 번 가면 과목을 끝낼 수 있다
     assert r[0]["mean_subjects_done"] > 0
+    assert r[4]["met_ratio"] > r[3]["met_ratio"]  # 시간을 연 뒤에는 좌석이 다음 병목
+    from core.analysis import respondent_access, access_scenarios, time_access
+    acc = [respondent_access(sc) for sc in access_scenarios(base)]
+    assert len(acc[0]) == 43 and sum(a >= 1 for a in acc[0]) < sum(a >= 1 for a in acc[2])
+    assert time_access(2, 30, {"점심": 5, "자습1": 0, "자습2": 0}, ["점심"], {"점심": 20}, 15) == 1.0
+    assert abs(time_access(5, 40, {"점심": 1, "자습1": 0, "자습2": 0}, ["점심"], {"점심": 20}, 15) - 60 / 200) < 1e-9
     bal = run_scenario({**base, "policy": "균형"}, reps=5)
     assert bal["gini"] < r[0]["gini"]
     from core.analysis import scenario_fractions

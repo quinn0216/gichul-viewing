@@ -168,6 +168,8 @@ def preset_scenarios(base):
         {**base, "name": "2. 공간 확대 (좌석 상한 없음)", "periods": ["점심"], "seats": 10_000},
         {**base, "name": "3. 시간 확대 (점심 + 야자1)", "periods": ["점심", "자습1"]},
         {**base, "name": "4. 시간 확대 (점심 + 야자1·2)", "periods": ["점심", "자습1", "자습2"]},
+        # 시간을 연 다음에는 좌석이 다시 병목이 되는지 본다 (병목의 이동)
+        {**base, "name": "5. 시간 확대 + 좌석 2배", "periods": ["점심", "자습1", "자습2"], "seats": base["seats"] * 2},
     ]
 
 
@@ -184,3 +186,39 @@ def population_rows(base, seed=0, people=None):
             for row, f in zip(rows, fr):
                 row[f"충족도 | {sc['name']} | {pol}"] = round(f, 4)
     return rows
+
+
+# ---------------------------------------------------------------
+# 3. 시간 접근성 (분 단위, 경쟁 없음)
+# ---------------------------------------------------------------
+# 시뮬레이터는 자리 경쟁까지 넣은 '실현 접근성'이고,
+# 이 점수는 자리가 늘 있다고 볼 때 '내 시간으로 닿을 수 있는 정도'인 잠재 접근성이다.
+#
+#   시간 접근성 = 열람 기간 동안 내가 갈 수 있는 시간(분) ÷ 내가 필요한 시간(분), 최대 1
+#   갈 수 있는 시간 = Σ (시간대별 5일 중 갈 수 있는 날 ÷ 5 × 열람 일수 × 그 시간대 길이)
+#   필요한 시간   = 보고 싶은 과목 수 × 과목당 시간
+#
+# 설문 응답자는 비운 칸을 채우지 않고, 모든 칸에 답한 응답자만 쓴다.
+
+def time_access(n_subjects, minutes_per_subject, days, periods, period_minutes, total_days):
+    need = n_subjects * minutes_per_subject
+    if need <= 0:
+        return 0.0
+    avail = sum(days[p] / 5 * total_days * period_minutes[p] for p in periods)
+    return min(1.0, avail / need)
+
+
+def respondent_access(sc, people=None):
+    """설문 응답자별 시간 접근성 (모든 칸에 답한 응답자만)."""
+    people = people or survey.load(over40=sc.get("over40", 45))
+    full = [p for p in people if p["minutes"] is not None and all(v is not None for v in p["days"].values())]
+    return [time_access(len(p["want"]), p["minutes"], p["days"], sc["periods"], sc["period_minutes"], sc["days"]) for p in full]
+
+
+def access_scenarios(base):
+    """시간 접근성은 자리 경쟁이 없으므로 시간대만 바꿔 비교한다."""
+    return [
+        {**base, "name": "현행 (점심 20분)", "periods": ["점심"]},
+        {**base, "name": "점심 + 야자1", "periods": ["점심", "자습1"]},
+        {**base, "name": "점심 + 야자1·2", "periods": ["점심", "자습1", "자습2"]},
+    ]
