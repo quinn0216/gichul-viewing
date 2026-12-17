@@ -37,7 +37,7 @@ def reserve(state, config, b):
         return {"ok": False, "error": f"{subject['name']} 기출은 {subject['openFrom']}~{subject['openUntil']}에만 볼 수 있습니다."}
 
     active = [r for r in state["reservations"] if r["date"] == date and r["period"] == period and r["status"] in ACTIVE]
-        if any(r["nickname"] == nickname for r in active):
+    if any(r["nickname"] == nickname for r in active):
         return {"ok": False, "error": "같은 시간대에 이미 예약이 있습니다."}
     # ↓ 여기에 붙여 넣기
     # 1인 하루 예약 상한 (팀이 정한 값)
