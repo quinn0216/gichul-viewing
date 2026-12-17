@@ -23,33 +23,21 @@ DEFAULT_CONFIG = {
 }
 
 # 담당: 수인 — 공지는 여기에서 고친다.
-# 담당: 수인 — 공지. 내용은 core/config.py의 NOTICES에서 고친다.
-# 흐름: 열람에 필요한 정보(기간, 시간대, 과목, 규칙)를 한곳에 모은다.
-# (오스트롬 연계: 누가, 언제, 어떻게 쓸 수 있는지 경계를 분명히 한다)
-
-import streamlit as st
-
-from core.config import NOTICES
-from core.ui import date_label, load, setup
-
-setup("공지")
-cfg = load()["config"]
-
-c1, c2 = st.columns(2)
-c1.metric("열람 기간", f"{date_label(cfg['dates'][0])} ~ {date_label(cfg['dates'][-1])}")
-c2.metric("공개 과목", f"{len(cfg['subjects'])}과목")
-
-for n in NOTICES:
-    with st.container(border=True):
-        st.markdown(f"**{n['title']}**")
-        st.write(n["body"])
-
-st.subheader("시간대별 자리와 열람 시간")
-st.dataframe(
-    [{"시간대": p, "자리": f"{v['seats']}석", "열람 시간": f"{v['minutes']}분"} for p, v in cfg["periods"].items()],
-    hide_index=True, use_container_width=True,
-)
-
-st.subheader("과목별 열람 기간")
-rows = [{"과목": s["name"], "기간": f"{date_label(s['openFrom'])} ~ {date_label(s['openUntil'])}"} for s in cfg["subjects"]]
-st.dataframe(rows, hide_index=True, use_container_width=True)
+NOTICES = [
+    {
+        "title": "열람 기간과 방식",
+        "body": "과목마다 볼 수 있는 날짜가 다릅니다. 예약 화면에는 그날 볼 수 있는 과목만 나옵니다. 한 시간대에는 한 과목만 예약할 수 있습니다.",
+    },
+    {
+        "title": "입실 확인",
+        "body": "예약한 시간대에 입실 확인을 눌러야 좌석이 확정됩니다. 입실하지 않으면 노쇼로 처리되어 자리가 다시 열립니다.",
+    },
+    {
+        "title": "열람 규칙",
+        "body": "열람실 안에서는 사진 촬영이 금지입니다. 기출은 모든 학생에게 공개되는 자료이고, 이 공개를 계속 유지하려면 유출을 막아야 하기 때문입니다. 문제가 있으면 담당 선생님께 문의하세요.",
+    },
+    {
+        "title": "규칙에 대한 의견",
+        "body": "열람 시간, 자리 수, 규칙에 대한 의견은 학급 대의원에게 전해 주세요. 모인 의견과 형평성 지표는 규칙을 고칠 때 근거 자료로 쓰입니다.",
+    },
+]
