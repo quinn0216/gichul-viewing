@@ -1,0 +1,71 @@
+import random
+from core import rules
+from core.analysis import DEFAULT_SCENARIO, accessibility_score, preset_scenarios, run_scenario
+from core.config import DEFAULT_CONFIG as C
+from core.equity import gini, lorenz_points, top_share
+from core.heatmap import build_grid, crowd_level, level_for
+from core.ui import build_slots
+
+
+def test_gini():
+    assert gini([1, 1, 1, 1]) == 0
+    assert abs(gini([0, 0, 0, 10]) - 0.75) < 1e-9
+    xs = [random.random() for _ in range(50)]
+    brute = sum(abs(a - b) for a in xs for b in xs) / (2 * len(xs) ** 2 * (sum(xs) / len(xs)))
+    assert abs(gini(xs) - brute) < 1e-9
+    assert top_share([1, 1, 1, 1, 6]) == 0.6
+    assert lorenz_points([1, 1])[-1] == (1.0, 1.0)
+
+
+def test_access_matching():
+    subj = lambda i, f, u: {"id": i, "name": i, "openFrom": f, "openUntil": u}
+    slot = lambda i, d, r=5: {"id": i, "date": d, "period": "점심", "remaining": r}
+    # A는 21만, B는 21~22 → 일반 그리디(A먼저 21)는 맞지만, B를 먼저 21에 두면 A가 밀린다. 매칭은 둘 다 배정해야 함
+    r = accessibility_score([subj("B", "2026-12-21", "2026-12-22"), subj("A", "2026-12-21", "2026-12-21")],
+                            [slot("s21", "2026-12-21"), slot("s22", "2026-12-22")])
+    assert r["score"] == 1.0 and r["assigned"] == {"B": "s22", "A": "s21"}
+    # 잔여석 0이면 닿지 못함
+    r = accessibility_score([subj("A", "2026-12-21", "2026-12-21")], [slot("s21", "2026-12-21", 0)])
+    assert r["score"] == 0 and "잔여석" in r["unreachable"][0]["reason"]
+    # 슬롯 부족
+    r = accessibility_score([subj("A", "2026-12-21", "2026-12-22"), subj("B", "2026-12-21", "2026-12-22")], [slot("s", "2026-12-21")])
+    assert r["score"] == 0.5 and "겹침" in r["unreachable"][0]["reason"]
+
+
+def test_simulator():
+    base = dict(DEFAULT_SCENARIO)
+    a, b = run_scenario(base), run_scenario(base)
+    assert a == b  # 같은 설정 → 같은 결과
+    p = preset_scenarios(base)
+    r = [run_scenario(s) for s in p]
+    assert r[1]["met_ratio"] > r[0]["met_ratio"] and r[2]["met_ratio"] > r[0]["met_ratio"]
+    bal = run_scenario({**base, "policy": "균형"})
+    assert bal["never_ratio"] < r[0]["never_ratio"]
+    for k, v in a.items():
+        assert v >= 0
+
+
+def test_heatmap():
+    assert crowd_level(20, 20) == 0 and crowd_level(0, 20) == 1 and crowd_level(5, 0) == 1
+    assert level_for(0.1)["label"] == "여유" and level_for(0.5, True)["label"] == "마감"
+    slots = build_slots(C, [])
+    g = build_grid(slots, C["dates"], list(C["periods"]))
+    assert len(g) == 5 and len(g[0]) == 3 and g[0][0]["level"] == 0
+
+
+def test_local_rules():
+    st = rules.empty_state()
+    assert rules.reserve(st, C, {"nickname": "a", "date": "2026-12-21", "period": "점심", "subject": "kor"})["ok"]
+    assert not rules.reserve(st, C, {"nickname": "a", "date": "2026-12-21", "period": "점심", "subject": "eng"})["ok"]
+    assert not rules.reserve(st, C, {"nickname": "b", "date": "2026-12-21", "period": "점심", "subject": "phil"})["ok"]
+    for i in range(19):
+        assert rules.reserve(st, C, {"nickname": f"u{i}", "date": "2026-12-21", "period": "점심", "subject": "kor"})["ok"]
+    r = rules.reserve(st, C, {"nickname": "late", "date": "2026-12-21", "period": "점심", "subject": "kor"})
+    assert not r["ok"] and r["full"]
+    assert [u["reason"] for u in st["unmet"]] == ["공개기간 아님", "마감"]
+    rid = st["reservations"][0]["id"]
+    assert not rules.apply(st, C, "cancel", {"id": rid, "nickname": "zz"})["ok"]
+    assert rules.apply(st, C, "cancel", {"id": rid, "nickname": "a"})["ok"]
+    assert rules.reserve(st, C, {"nickname": "late", "date": "2026-12-21", "period": "점심", "subject": "kor"})["ok"]
+    assert not rules.apply(st, C, "reset", {"confirm": "x"})["ok"]
+    assert rules.apply(st, C, "reset", {"confirm": "초기화"})["ok"] and not st["reservations"]
