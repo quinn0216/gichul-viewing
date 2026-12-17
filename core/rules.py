@@ -37,8 +37,14 @@ def reserve(state, config, b):
         return {"ok": False, "error": f"{subject['name']} 기출은 {subject['openFrom']}~{subject['openUntil']}에만 볼 수 있습니다."}
 
     active = [r for r in state["reservations"] if r["date"] == date and r["period"] == period and r["status"] in ACTIVE]
-    if any(r["nickname"] == nickname for r in active):
+       if any(r["nickname"] == nickname for r in active):
         return {"ok": False, "error": "같은 시간대에 이미 예약이 있습니다."}
+    # ↓ 여기에 붙여 넣기
+    # 1인 하루 예약 상한 (팀이 정한 값)
+    DAILY_LIMIT = 2
+    my_day = [r for r in state["reservations"] if r["date"] == date and r["nickname"] == nickname and r["status"] in ACTIVE]
+    if len(my_day) >= DAILY_LIMIT:
+        return {"ok": False, "error": f"하루에 {DAILY_LIMIT}칸까지만 예약할 수 있어요."}
     if len(active) >= config["periods"][period]["seats"]:
         _unmet(state, rec, "마감")
         return {"ok": False, "error": "마감되었습니다.", "full": True}
