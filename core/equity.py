@@ -1,6 +1,9 @@
 # 담당: 수인
 # 형평성 지표: 열람 기회가 고르게 돌아갔는지 잰다.
 # (경제 연계: 지니계수는 소득 불평등을 재는 대표 지표)
+# (오스트롬 연계: 이용 상황을 확인하고, 그 결과로 규칙을 다시 정한다)
+
+USED = ("입실", "퇴실")  # 실제로 열람실에 들어온 상태
 
 
 def gini(values):
@@ -38,3 +41,54 @@ def top_share(values, top=0.2):
         return 0.0
     k = max(1, round(len(xs) * top))
     return sum(xs[:k]) / total
+
+
+def usage_table(reservations, unmet, config):
+    """학생별 실제 열람 시간(분)과 상태를 만든다.
+
+    - 열람 시간은 예약이 아니라 입실 기록(입실, 퇴실)으로만 센다.
+    - '신청한 학생'만 넣는다: 예약을 했거나, 마감이라 예약하지 못한 학생.
+      예약을 스스로 취소만 한 학생은 이용할 뜻을 거둔 것으로 보고 뺀다.
+    - 상태: 이용함 / 이용 전(예약만 있음) / 이용 못 함(노쇼 또는 마감)
+    """
+    people = {}
+
+    def person(nick):
+        return people.setdefault(nick, {"minutes": 0, "waiting": 0, "missed": 0})
+
+    for r in reservations:
+        p = person(r["nickname"])
+        if r["status"] in USED:
+            p["minutes"] += config["periods"].get(r["period"], {}).get("minutes", 0)
+        elif r["status"] == "예약":
+            p["waiting"] += 1
+        elif r["status"] == "노쇼":
+            p["missed"] += 1
+    for u in unmet:
+        if u.get("reason") == "마감":
+            person(u["nickname"])["missed"] += 1
+
+    rows = []
+    for nick, p in people.items():
+        if p["minutes"] > 0:
+            status = "이용함"
+        elif p["waiting"] > 0:
+            status = "이용 전"
+        elif p["missed"] > 0:
+            status = "이용 못 함"
+        else:
+            continue  # 취소만 한 학생
+        rows.append({"닉네임": nick, "열람 시간(분)": p["minutes"], "상태": status})
+    return sorted(rows, key=lambda x: -x["열람 시간(분)"])
+
+
+def rule_suggestions(g, rows, threshold):
+    """지니계수와 이용 현황을 보고 규칙 조정안을 낸다. 결정은 사람이 한다."""
+    missed = sum(1 for r in rows if r["상태"] == "이용 못 함")
+    tips = []
+    if g >= threshold:
+        tips.append("1인당 하루 예약 수를 줄이기 (예: 하루 2칸 → 1칸)")
+        tips.append("아직 한 번도 이용하지 못한 학생에게 먼저 자리 배정하기")
+    if missed > 0:
+        tips.append(f"이용하지 못한 학생 {missed}명: 마감이 잦은 시간대의 정원이나 열람 시간 늘리기 검토")
+    return tips
