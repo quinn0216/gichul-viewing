@@ -60,13 +60,13 @@ if not open_subjects:
     st.warning("이 날짜에는 열람할 수 있는 과목이 없어요. 다른 날짜를 골라 주세요.")
     st.stop()
 
-from core.rules import DAILY_LIMIT, MAX_SUBJECTS_PER_SLOT
+from core.rules import DAILY_LIMIT
 
 subject_ids_picked = st.multiselect(
     "볼 과목", [s["id"] for s in open_subjects], default=[open_subjects[0]["id"]],
-    format_func=lambda i: names[i], max_selections=MAX_SUBJECTS_PER_SLOT,
+    format_func=lambda i: names[i],
 )
-st.caption(f"한 시간대에 자리 하나로 {MAX_SUBJECTS_PER_SLOT}과목까지 볼 수 있어요. 하루 {DAILY_LIMIT}칸까지 예약돼요. 예약한 시간에 입실 확인을 해야 자리가 확정돼요.")
+st.caption(f"자리 하나로 보고 싶은 과목을 원하는 만큼 고를 수 있어요. 하루 {DAILY_LIMIT}칸까지 예약돼요. 예약한 시간에 입실 확인을 해야 자리가 확정돼요.")
 
 if st.button("예약하기", type="primary", use_container_width=True):
     result = act("reserve", nickname=nick, date=date, period=period, subjects=subject_ids_picked)

@@ -20,7 +20,6 @@ def _unmet(state, rec, reason):
     state["unmet"].append({"time": now(), **{k: rec[k] for k in ("nickname", "date", "period", "subject")}, "reason": reason})
 
 
-MAX_SUBJECTS_PER_SLOT = 3  # Code.gs와 같은 값
 DAILY_LIMIT = 2  # Code.gs와 같은 값
 
 
@@ -36,8 +35,6 @@ def reserve(state, config, b):
     ids = list(dict.fromkeys(str(i) for i in ids if i))
     if not ids:
         return {"ok": False, "error": "과목을 하나 이상 고르세요."}
-    if len(ids) > MAX_SUBJECTS_PER_SLOT:
-        return {"ok": False, "error": f"한 시간대에는 {MAX_SUBJECTS_PER_SLOT}과목까지 고를 수 있어요."}
     by_id = {s["id"]: s for s in config["subjects"]}
     if any(i not in by_id for i in ids):
         return {"ok": False, "error": "없는 과목입니다."}

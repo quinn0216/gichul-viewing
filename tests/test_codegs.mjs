@@ -96,7 +96,7 @@ assert.equal(m.ok, true);
 st = call({ action: "state" });
 assert.equal(st.reservations.find((r) => r.id === m.id).subject, "kor,eng,phil");
 assert.equal(st.reservations.filter((r) => r.date === "2026-12-22" && r.period === "점심").length, 1);
-assert.equal(call(R({ nickname: "m2", date: "2026-12-22", subjects: ["kor", "eng", "phil", "econ"] })).ok, false); // 4과목 초과
+assert.equal(call(R({ nickname: "m2", date: "2026-12-22", subjects: ["kor", "eng", "phil", "econ", "math"] })).ok, true); // 상한 없음
 assert.equal(call(R({ nickname: "m3", date: "2026-12-21", subjects: ["kor", "phil"] })).ok, false); // 비철은 12/21 미공개
 assert.equal(call(R({ nickname: "m4", date: "2026-12-22", subjects: [] })).ok, false);
 // 하루 2칸 상한

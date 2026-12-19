@@ -122,10 +122,9 @@ function logUnmet(b, reason) {
 }
 
 // ------------------------------------------------------------------
-// 예약: 한 시간대에 한 칸(자리 1개)을 잡고, 그 안에서 볼 과목을 여러 개 고를 수 있다.
+// 예약: 한 시간대에 한 칸(자리 1개)을 잡고, 그 안에서 볼 과목은 학생이 원하는 만큼 고른다.
 // 과목은 시트의 subject 칸에 "kor,eng"처럼 쉼표로 이어 저장한다.
 // ------------------------------------------------------------------
-const MAX_SUBJECTS_PER_SLOT = 3; // 한 칸에서 고를 수 있는 과목 수 (팀이 정한 값)
 const DAILY_LIMIT = 2; // 1인 하루 예약 칸 수 상한 (팀이 정한 값)
 
 function reserve(b) {
@@ -138,7 +137,6 @@ function reserve(b) {
   let ids = Array.isArray(b.subjects) ? b.subjects : b.subject ? [b.subject] : [];
   ids = ids.map(String).filter((v, i, a) => v && a.indexOf(v) === i);
   if (ids.length < 1) return { ok: false, error: "과목을 하나 이상 고르세요." };
-  if (ids.length > MAX_SUBJECTS_PER_SLOT) return { ok: false, error: "한 시간대에는 " + MAX_SUBJECTS_PER_SLOT + "과목까지 고를 수 있어요." };
   const subjects = ids.map((id) => CONFIG.subjects.find((s) => s.id === id));
   if (subjects.some((s) => !s)) return { ok: false, error: "없는 과목입니다." };
 

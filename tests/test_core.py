@@ -93,7 +93,7 @@ def test_multi_subject_reservation():
     st = rules.empty_state()
     r = rules.reserve(st, C, {"nickname": "a", "date": "2026-12-22", "period": "점심", "subjects": ["kor", "eng"]})
     assert r["ok"] and st["reservations"][0]["subject"] == "kor,eng"
-    assert not rules.reserve(st, C, {"nickname": "b", "date": "2026-12-22", "period": "점심", "subjects": ["kor", "eng", "math", "econ"]})["ok"]
+    assert rules.reserve(st, C, {"nickname": "b", "date": "2026-12-22", "period": "점심", "subjects": ["kor", "eng", "math", "econ", "phil"]})["ok"]
     assert not rules.reserve(st, C, {"nickname": "c", "date": "2026-12-21", "period": "점심", "subjects": ["kor", "phil"]})["ok"]
     assert rules.reserve(st, C, {"nickname": "a", "date": "2026-12-22", "period": "자습1", "subjects": ["kor"]})["ok"]
     assert not rules.reserve(st, C, {"nickname": "a", "date": "2026-12-22", "period": "자습2", "subjects": ["kor"]})["ok"]
