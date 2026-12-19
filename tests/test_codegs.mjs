@@ -90,4 +90,16 @@ assert.equal(call({ action: "reset", confirm: "x" }).ok, false);
 assert.equal(call({ action: "reset", confirm: "초기화" }).ok, true);
 st = call({ action: "state" });
 assert.equal(st.reservations.length + st.unmet.length, 0);
+// 한 칸에 여러 과목 (자리는 1개)
+const m = call(R({ nickname: "multi", date: "2026-12-22", subjects: ["kor", "eng", "phil"] }));
+assert.equal(m.ok, true);
+st = call({ action: "state" });
+assert.equal(st.reservations.find((r) => r.id === m.id).subject, "kor,eng,phil");
+assert.equal(st.reservations.filter((r) => r.date === "2026-12-22" && r.period === "점심").length, 1);
+assert.equal(call(R({ nickname: "m2", date: "2026-12-22", subjects: ["kor", "eng", "phil", "econ"] })).ok, false); // 4과목 초과
+assert.equal(call(R({ nickname: "m3", date: "2026-12-21", subjects: ["kor", "phil"] })).ok, false); // 비철은 12/21 미공개
+assert.equal(call(R({ nickname: "m4", date: "2026-12-22", subjects: [] })).ok, false);
+// 하루 2칸 상한
+assert.equal(call(R({ nickname: "multi", date: "2026-12-22", period: "자습1", subjects: ["kor"] })).ok, true);
+assert.equal(call(R({ nickname: "multi", date: "2026-12-22", period: "자습2", subjects: ["kor"] })).ok, false);
 console.log("Code.gs 테스트 통과");

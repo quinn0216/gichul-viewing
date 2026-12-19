@@ -60,13 +60,19 @@ if not open_subjects:
     st.warning("이 날짜에는 열람할 수 있는 과목이 없어요. 다른 날짜를 골라 주세요.")
     st.stop()
 
-subject_id = st.selectbox("과목", [s["id"] for s in open_subjects], format_func=lambda i: names[i])
-st.caption("한 시간대에는 한 과목만 예약할 수 있어요. 예약한 시간에 입실 확인을 해야 자리가 확정돼요.")
+from core.rules import DAILY_LIMIT, MAX_SUBJECTS_PER_SLOT
+
+subject_ids_picked = st.multiselect(
+    "볼 과목", [s["id"] for s in open_subjects], default=[open_subjects[0]["id"]],
+    format_func=lambda i: names[i], max_selections=MAX_SUBJECTS_PER_SLOT,
+)
+st.caption(f"한 시간대에 자리 하나로 {MAX_SUBJECTS_PER_SLOT}과목까지 볼 수 있어요. 하루 {DAILY_LIMIT}칸까지 예약돼요. 예약한 시간에 입실 확인을 해야 자리가 확정돼요.")
 
 if st.button("예약하기", type="primary", use_container_width=True):
-    result = act("reserve", nickname=nick, date=date, period=period, subject=subject_id)
+    result = act("reserve", nickname=nick, date=date, period=period, subjects=subject_ids_picked)
     if result.get("ok"):
-        st.session_state["r_flash"] = ("success", f"{date_label(date)} {period} {names[subject_id]} 예약 완료")
+        picked = ", ".join(names[i] for i in subject_ids_picked)
+        st.session_state["r_flash"] = ("success", f"{date_label(date)} {period} {picked} 예약 완료")
         st.rerun()
     elif result.get("full"):
         st.error("방금 자리가 다 찼어요. 다른 시간을 골라 주세요.")

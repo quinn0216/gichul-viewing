@@ -5,7 +5,7 @@
 import streamlit as st
 
 from core.store import act
-from core.ui import date_label, load, need_nickname, setup, subject_names
+from core.ui import date_label, load, need_nickname, setup, subject_label, subject_names
 
 setup("입실 확인")
 nick = need_nickname()
@@ -39,7 +39,7 @@ with tab_me:
     for r in mine:
         with st.container(border=True):
             a, b = st.columns([3, 2])
-            a.markdown(f"**{date_label(r['date'])} {r['period']}**  \n{names.get(r['subject'], r['subject'])} · `{r['status']}`")
+            a.markdown(f"**{date_label(r['date'])} {r['period']}**  \n{subject_label(r['subject'], names)} · `{r['status']}`")
             if r["status"] == "예약":
                 if b.button("취소", key=f"c{r['id']}", use_container_width=True):
                     show(act("cancel", id=r["id"], nickname=nick))
@@ -66,7 +66,7 @@ with tab_all:
             with st.container(border=True):
                 a, b, c = st.columns([3, 1, 1])
                 since = f" · {r['checkinAt'][11:16]} 입실" if r.get("checkinAt") else ""
-                a.markdown(f"**{r['period']}** {r['nickname']}  \n{names.get(r['subject'], r['subject'])} · `{r['status']}`{since}")
+                a.markdown(f"**{r['period']}** {r['nickname']}  \n{subject_label(r['subject'], names)} · `{r['status']}`{since}")
                 if r["status"] == "예약":
                     if b.button("입실", key=f"i{r['id']}", type="primary"):
                         show(act("checkin", id=r["id"]))

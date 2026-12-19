@@ -3,7 +3,7 @@
 import streamlit as st
 
 from core.heatmap import FULL, LEVELS, build_grid, extremes, level_for
-from core.ui import build_slots, date_label, heat_table, legend_html, load, setup, slot_label, subject_names
+from core.ui import build_slots, date_label, heat_table, legend_html, load, setup, slot_label, subject_ids, subject_names
 
 setup("혼잡도 히트맵")
 state = load()
@@ -43,7 +43,8 @@ with tab2:
     counts = {}
     for r in res:
         if r["status"] != "취소":
-            counts[(r["subject"], r["date"])] = counts.get((r["subject"], r["date"]), 0) + 1
+            for sid in subject_ids(r["subject"]):
+                counts[(sid, r["date"])] = counts.get((sid, r["date"]), 0) + 1
     for u in state["unmet"]:
         counts[(u["subject"], u["date"])] = counts.get((u["subject"], u["date"]), 0) + 1
     top = max(counts.values(), default=0)

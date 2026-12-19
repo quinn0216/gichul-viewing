@@ -66,6 +66,15 @@ def subject_names(config):
     return {s["id"]: s["name"] for s in config["subjects"]}
 
 
+def subject_ids(cell):
+    """시트의 subject 칸("kor,eng")을 과목 id 목록으로."""
+    return [x for x in str(cell).split(",") if x]
+
+
+def subject_label(cell, names):
+    return ", ".join(names.get(i, i) for i in subject_ids(cell))
+
+
 def need_nickname():
     nick = st.session_state.get("nick", "").strip()
     if not nick:

@@ -122,39 +122,55 @@ function logUnmet(b, reason) {
 }
 
 // ------------------------------------------------------------------
-// 예약
+// 예약: 한 시간대에 한 칸(자리 1개)을 잡고, 그 안에서 볼 과목을 여러 개 고를 수 있다.
+// 과목은 시트의 subject 칸에 "kor,eng"처럼 쉼표로 이어 저장한다.
 // ------------------------------------------------------------------
+const MAX_SUBJECTS_PER_SLOT = 3; // 한 칸에서 고를 수 있는 과목 수 (팀이 정한 값)
+const DAILY_LIMIT = 2; // 1인 하루 예약 칸 수 상한 (팀이 정한 값)
+
 function reserve(b) {
   const nickname = String(b.nickname || "").trim();
   if (nickname.length < 1 || nickname.length > 20) return { ok: false, error: "닉네임은 1~20자로 입력하세요." };
 
   if (!CONFIG.dates.includes(b.date) || !CONFIG.periods[b.period]) return { ok: false, error: "없는 시간대입니다." };
-  const subject = CONFIG.subjects.find((s) => s.id === b.subject);
-  if (!subject) return { ok: false, error: "없는 과목입니다." };
 
-  const rec = { nickname: nickname, date: b.date, period: b.period, subject: subject.id };
+  // 과목 목록 (예전 방식처럼 subject 하나만 와도 받는다)
+  let ids = Array.isArray(b.subjects) ? b.subjects : b.subject ? [b.subject] : [];
+  ids = ids.map(String).filter((v, i, a) => v && a.indexOf(v) === i);
+  if (ids.length < 1) return { ok: false, error: "과목을 하나 이상 고르세요." };
+  if (ids.length > MAX_SUBJECTS_PER_SLOT) return { ok: false, error: "한 시간대에는 " + MAX_SUBJECTS_PER_SLOT + "과목까지 고를 수 있어요." };
+  const subjects = ids.map((id) => CONFIG.subjects.find((s) => s.id === id));
+  if (subjects.some((s) => !s)) return { ok: false, error: "없는 과목입니다." };
+
+  const base = { nickname: nickname, date: b.date, period: b.period };
 
   // 공개 기간 (날짜 문자열은 형식이 같아 크기 비교가 된다)
-  if (b.date < subject.openFrom || b.date > subject.openUntil) {
-    logUnmet(rec, "공개기간 아님");
-    return { ok: false, error: subject.name + " 기출은 " + subject.openFrom + "~" + subject.openUntil + "에만 볼 수 있습니다." };
+  const closed = subjects.filter((s) => b.date < s.openFrom || b.date > s.openUntil);
+  if (closed.length) {
+    closed.forEach((s) => logUnmet(Object.assign({ subject: s.id }, base), "공개기간 아님"));
+    return { ok: false, error: closed.map((s) => s.name + "(" + s.openFrom + "~" + s.openUntil + ")").join(", ") + " 기출은 이 날짜에 볼 수 없습니다." };
   }
 
   const rows = readRows(RES_SHEET, RES_HEADERS);
   const active = rows.filter((r) => r.date === b.date && r.period === b.period && ACTIVE.includes(r.status));
 
-  // 같은 시간대 중복 신청 금지
+  // 같은 시간대 중복 예약 금지 (자리를 두 개 잡지 못하게)
   if (active.some((r) => r.nickname === nickname)) {
     return { ok: false, error: "같은 시간대에 이미 예약이 있습니다." };
   }
+  // 1인 하루 예약 상한
+  const myDay = rows.filter((r) => r.date === b.date && r.nickname === nickname && ACTIVE.includes(r.status));
+  if (myDay.length >= DAILY_LIMIT) {
+    return { ok: false, error: "하루에 " + DAILY_LIMIT + "칸까지만 예약할 수 있어요." };
+  }
   // 잔여석 (잠금 안에서 다시 센다)
   if (active.length >= CONFIG.periods[b.period].seats) {
-    logUnmet(rec, "마감");
+    subjects.forEach((s) => logUnmet(Object.assign({ subject: s.id }, base), "마감"));
     return { ok: false, error: "마감되었습니다.", full: true };
   }
 
   const id = Utilities.getUuid().substring(0, 8);
-  sheetOf(RES_SHEET, RES_HEADERS).appendRow([id, now(), nickname, b.date, b.period, subject.id, "예약", "", ""]);
+  sheetOf(RES_SHEET, RES_HEADERS).appendRow([id, now(), nickname, b.date, b.period, ids.join(","), "예약", "", ""]);
   return { ok: true, id: id };
 }
 

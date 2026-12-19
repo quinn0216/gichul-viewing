@@ -1,7 +1,7 @@
 import streamlit as st
 
 from core.rules import ACTIVE
-from core.ui import build_slots, date_label, load, setup, subject_names
+from core.ui import build_slots, date_label, load, setup, subject_label, subject_names
 
 setup("기출 열람")
 state = load()
@@ -29,7 +29,7 @@ else:
     for r in sorted(mine, key=lambda r: (r["date"], r["period"])):
         with st.container(border=True):
             a, b = st.columns([3, 1])
-            a.markdown(f"**{date_label(r['date'])} {r['period']}**  \n{names.get(r['subject'], r['subject'])}")
+            a.markdown(f"**{date_label(r['date'])} {r['period']}**  \n{subject_label(r['subject'], names)}")
             b.markdown(f"`{r['status']}`")
 
 st.subheader("가까운 열람 시간")
