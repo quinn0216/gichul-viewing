@@ -60,7 +60,8 @@ assert.equal(call(R({ nickname: "x".repeat(21) })).ok, false);
 // 없는 슬롯/과목
 assert.equal(call(R({ nickname: "b", date: "2027-01-01" })).ok, false);
 assert.equal(call(R({ nickname: "b", subject: "zzz" })).ok, false);
-// 공개 기간 밖 (비철은 12-22부터) → 기록됨
+// 공개 기간 밖 (테스트용으로 비철을 12-22부터로 바꿔서 확인) → 기록됨
+vm.runInContext('CONFIG.subjects.find((s) => s.id === "phil").openFrom = "2026-12-22"', ctx);
 const closed = call(R({ nickname: "b", subject: "phil" }));
 assert.equal(closed.ok, false);
 // 정원: 점심 20석 중 1석 사용 중 → 19명 더 가능, 21번째 실패

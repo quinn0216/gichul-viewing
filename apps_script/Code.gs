@@ -19,13 +19,13 @@ const CONFIG = {
   subjects: [
     { id: "kor", name: "국어", openFrom: "2026-12-21", openUntil: "2026-12-25" },
     { id: "eng", name: "영어", openFrom: "2026-12-21", openUntil: "2026-12-25" },
-    { id: "math", name: "수학", openFrom: "2026-12-21", openUntil: "2026-12-24" },
-    { id: "phil", name: "비철", openFrom: "2026-12-22", openUntil: "2026-12-25" },
-    { id: "econ", name: "경제", openFrom: "2026-12-22", openUntil: "2026-12-25" },
-    { id: "modern", name: "현세", openFrom: "2026-12-21", openUntil: "2026-12-23" },
-    { id: "justice", name: "공정", openFrom: "2026-12-23", openUntil: "2026-12-25" },
-    { id: "intlaw", name: "국제법", openFrom: "2026-12-21", openUntil: "2026-12-23" },
-    { id: "spanish", name: "스페인어", openFrom: "2026-12-22", openUntil: "2026-12-24" },
+    { id: "math", name: "수학", openFrom: "2026-12-21", openUntil: "2026-12-25" },
+    { id: "phil", name: "비철", openFrom: "2026-12-21", openUntil: "2026-12-25" },
+    { id: "econ", name: "경제", openFrom: "2026-12-21", openUntil: "2026-12-25" },
+    { id: "modern", name: "현세", openFrom: "2026-12-21", openUntil: "2026-12-25" },
+    { id: "justice", name: "공정", openFrom: "2026-12-21", openUntil: "2026-12-25" },
+    { id: "intlaw", name: "국제법", openFrom: "2026-12-21", openUntil: "2026-12-25" },
+    { id: "spanish", name: "스페인어", openFrom: "2026-12-21", openUntil: "2026-12-25" },
   ],
 };
 

@@ -2,6 +2,10 @@ import random
 from core import rules
 from core.analysis import DEFAULT_SCENARIO, accessibility_score, preset_scenarios, run_scenario
 from core.config import DEFAULT_CONFIG as C
+import copy
+
+C = copy.deepcopy(C)  # 공개 기간 검사용: 비철만 12-22부터
+next(s for s in C["subjects"] if s["id"] == "phil")["openFrom"] = "2026-12-22"
 from core.equity import gini, lorenz_points, top_share
 from core.heatmap import build_grid, crowd_level, level_for
 from core.ui import build_slots
