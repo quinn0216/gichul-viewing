@@ -69,6 +69,14 @@ if tips:
     st.markdown("**검토해 볼 규칙 조정안**\n" + "\n".join(f"- {t}" for t in tips))
     st.caption("조정안은 제안일 뿐이에요. 실제 변경은 대의원회와 학교운영위원회를 거쳐 정해요.")
 
+with st.expander("규칙을 고치는 순서"):
+    st.markdown(
+        "1. **의견 모으기**: 공지 화면의 이용 만족도 조사와 익명 건의함\n"
+        "2. **변경안 만들기**: 학생자치회·학급 대표가 의견과 이 화면의 지니계수를 함께 보고 정리\n"
+        "3. **학교와 협의**: 바꿀 수 있는지 검토\n"
+        "4. **다시 재기**: 규칙이 바뀐 뒤 다음 열람 기간에 지니계수와 만족도를 다시 비교"
+    )
+
 with st.expander("학생별 열람 현황"):
     st.dataframe(rows, hide_index=True, use_container_width=True)
 
